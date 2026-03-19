@@ -337,6 +337,9 @@ function Field({ field, value, onChange }) {
 
 function generateWriteUp(data) {
   const f = data;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-US", { weekday: "short", year: "numeric", month: "short", day: "numeric" });
+  const timeStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   const cartId = [f.year, f.make, f.model].filter(Boolean).join(" ") || "Golf Cart";
   const batteryInfo = [f.voltage, f.battery_type].filter(Boolean).join(" / ") || "Unknown battery config";
   const customerInfo = [f.customer_name, f.customer_phone, f.unit_number ? `Unit: ${f.unit_number}` : ""].filter(Boolean).join(" | ");
@@ -344,6 +347,7 @@ function generateWriteUp(data) {
 
   let sections = [];
 
+  sections.push(`DATE: ${dateStr} at ${timeStr}`);
   sections.push(`VEHICLE: ${cartId} | ${batteryInfo}`);
   if (customerInfo) sections.push(`CUSTOMER: ${customerInfo}`);
   sections.push("");
@@ -421,14 +425,17 @@ export default function App() {
   }
 
   function handleFinish() {
-    const structured = generateWriteUp(data);
-    setWriteUp(structured);
+    setWriteUp(generateWriteUp(data));
   }
 
   function handleCopy(text) {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  function handlePrint() {
+    window.print();
   }
 
   function handleReset() {
@@ -439,93 +446,76 @@ export default function App() {
 
   if (writeUp) {
     return (
-      <div style={{ fontFamily: "Georgia, serif", background: "#111", minHeight: "100vh", padding: "24px 16px" }}>
-        <div style={{ maxWidth: 680, margin: "0 auto" }}>
+      <>
+        <style>{`
+          @media print {
+            .no-print { display: none !important; }
+            .print-show { display: block !important; }
+            body { background: #fff !important; margin: 0; padding: 0; }
+            .print-wrapper { background: #fff !important; padding: 32px !important; }
+            .print-header { display: block !important; text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
+            .print-header h1 { color: #000 !important; font-size: 20px !important; margin: 4px 0 !important; font-family: Georgia, serif; }
+            .print-header p { color: #444 !important; font-size: 12px !important; margin: 0 !important; }
+            .print-body { color: #000 !important; background: #fff !important; font-size: 12px !important; line-height: 1.8 !important; padding: 0 !important; border: none !important; }
+          }
+        `}</style>
 
-          {/* Header */}
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <div style={{ fontSize: 10, letterSpacing: 5, color: "#a16207", textTransform: "uppercase", marginBottom: 4 }}>
-              BaySide Gulf Carts
+        <div className="print-wrapper" style={{ fontFamily: "Georgia, serif", background: "#111", minHeight: "100vh", padding: "24px 16px" }}>
+          <div style={{ maxWidth: 680, margin: "0 auto" }}>
+
+            {/* Screen-only header */}
+            <div className="no-print" style={{ textAlign: "center", marginBottom: 28 }}>
+              <div style={{ fontSize: 10, letterSpacing: 5, color: "#a16207", textTransform: "uppercase", marginBottom: 4 }}>BaySide Gulf Carts</div>
+              <h1 style={{ fontSize: 24, fontWeight: 700, color: "#f5f0e8", margin: "0 0 4px" }}>Service Ticket Form</h1>
+              <p style={{ color: "#78716c", fontSize: 13, margin: 0 }}>Copy and paste directly into Shopmonkey</p>
             </div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, color: "#f5f0e8", margin: "0 0 4px" }}>Service Ticket Form</h1>
-            <p style={{ color: "#78716c", fontSize: 13, margin: 0 }}>Copy and paste directly into Shopmonkey</p>
+
+            {/* Print-only header */}
+            <div className="print-header" style={{ display: "none" }}>
+              <h1>BaySide Gulf Carts</h1>
+              <p>Service Ticket — Technician Work Order</p>
+            </div>
+
+            {/* Card */}
+            <div style={{ background: "#1a1a1a", border: "1px solid #3d2b00", borderRadius: 14, overflow: "hidden", marginBottom: 16 }}>
+
+              {/* Top toolbar */}
+              <div className="no-print" style={{ background: "#1c1400", borderBottom: "1px solid #3d2b00", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span style={{ color: "#f59e0b", fontSize: 12, fontWeight: 700, letterSpacing: 2, fontFamily: "monospace" }}>
+                  📋 REPAIR ORDER NOTES
+                </span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button onClick={handlePrint} style={{ background: "#292524", border: "1px solid #44403c", borderRadius: 8, color: "#e7e5e4", padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }}>
+                    🖨️ Print
+                  </button>
+                  <button onClick={() => handleCopy(writeUp)} style={{ background: copied ? "#14532d" : "#f59e0b", border: "none", borderRadius: 8, color: copied ? "#86efac" : "#1c1400", padding: "8px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif", transition: "all 0.2s" }}>
+                    {copied ? "✓ Copied!" : "Copy to Clipboard"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Write-up text */}
+              <pre className="print-body" style={{ color: "#e7e5e4", fontSize: 13, lineHeight: 1.8, whiteSpace: "pre-wrap", margin: 0, padding: "24px", fontFamily: "monospace", background: "transparent" }}>
+                {writeUp}
+              </pre>
+
+              {/* Bottom toolbar */}
+              <div className="no-print" style={{ borderTop: "1px solid #292524", padding: "14px 20px", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                <button onClick={handlePrint} style={{ background: "#292524", border: "1px solid #44403c", borderRadius: 8, color: "#e7e5e4", padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }}>
+                  🖨️ Print
+                </button>
+                <button onClick={() => handleCopy(writeUp)} style={{ background: copied ? "#14532d" : "#f59e0b", border: "none", borderRadius: 8, color: copied ? "#86efac" : "#1c1400", padding: "8px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif" }}>
+                  {copied ? "✓ Copied!" : "Copy to Clipboard"}
+                </button>
+              </div>
+            </div>
+
+            <button className="no-print" onClick={handleReset} style={{ width: "100%", background: "transparent", border: "1px solid #44403c", borderRadius: 10, color: "#a8a29e", padding: "14px", fontSize: 14, cursor: "pointer", fontFamily: "Georgia, serif" }}>
+              + Start New Work Order
+            </button>
           </div>
-
-          {/* Write-Up Card */}
-          <div style={{ background: "#1a1a1a", border: "1px solid #3d2b00", borderRadius: 14, overflow: "hidden", marginBottom: 16 }}>
-            <div style={{ background: "#1c1400", borderBottom: "1px solid #3d2b00", padding: "14px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ color: "#f59e0b", fontSize: 12, fontWeight: 700, letterSpacing: 2, fontFamily: "monospace" }}>
-                📋 REPAIR ORDER NOTES
-              </span>
-              <button
-                onClick={() => handleCopy(writeUp)}
-                style={{
-                  background: copied ? "#14532d" : "#f59e0b",
-                  border: "none",
-                  borderRadius: 8,
-                  color: copied ? "#86efac" : "#1c1400",
-                  padding: "8px 20px",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  fontFamily: "Georgia, serif",
-                  transition: "all 0.2s",
-                }}
-              >
-                {copied ? "✓ Copied!" : "Copy to Clipboard"}
-              </button>
-            </div>
-
-            <pre style={{
-              color: "#e7e5e4",
-              fontSize: 13,
-              lineHeight: 1.8,
-              whiteSpace: "pre-wrap",
-              margin: 0,
-              padding: "24px",
-              fontFamily: "monospace",
-            }}>
-              {writeUp}
-            </pre>
-
-            <div style={{ borderTop: "1px solid #292524", padding: "14px 20px", display: "flex", justifyContent: "flex-end" }}>
-              <button
-                onClick={() => handleCopy(writeUp)}
-                style={{
-                  background: copied ? "#14532d" : "#f59e0b",
-                  border: "none",
-                  borderRadius: 8,
-                  color: copied ? "#86efac" : "#1c1400",
-                  padding: "8px 20px",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  fontFamily: "Georgia, serif",
-                }}
-              >
-                {copied ? "✓ Copied!" : "Copy to Clipboard"}
-              </button>
-            </div>
-          </div>
-
-          <button
-            onClick={handleReset}
-            style={{
-              width: "100%",
-              background: "transparent",
-              border: "1px solid #44403c",
-              borderRadius: 10,
-              color: "#a8a29e",
-              padding: "14px",
-              fontSize: 14,
-              cursor: "pointer",
-              fontFamily: "Georgia, serif",
-            }}
-          >
-            + Start New Work Order
-          </button>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -533,21 +523,15 @@ export default function App() {
     <div style={{ fontFamily: "Georgia, serif", background: "#111", minHeight: "100vh", padding: "24px 16px" }}>
       <div style={{ maxWidth: 620, margin: "0 auto" }}>
 
-        {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <div style={{ fontSize: 10, letterSpacing: 5, color: "#a16207", textTransform: "uppercase", marginBottom: 4 }}>
-            BaySide Gulf Carts
-          </div>
+          <div style={{ fontSize: 10, letterSpacing: 5, color: "#a16207", textTransform: "uppercase", marginBottom: 4 }}>BaySide Gulf Carts</div>
           <h1 style={{ fontSize: 26, fontWeight: 700, color: "#f5f0e8", margin: "0 0 4px" }}>Service Ticket Form</h1>
           <p style={{ color: "#78716c", fontSize: 13, margin: 0 }}>Collect details to generate a technician-ready work order</p>
         </div>
 
-        {/* Progress */}
         <div style={{ marginBottom: 28 }}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-            <span style={{ color: "#78716c", fontSize: 11, letterSpacing: 1 }}>
-              STEP {step + 1} OF {STEPS.length}
-            </span>
+            <span style={{ color: "#78716c", fontSize: 11, letterSpacing: 1 }}>STEP {step + 1} OF {STEPS.length}</span>
             <span style={{ color: "#a16207", fontSize: 11 }}>{STEPS[step].icon} {STEPS[step].title}</span>
           </div>
           <div style={{ height: 3, background: "#292524", borderRadius: 99 }}>
@@ -555,32 +539,13 @@ export default function App() {
           </div>
           <div style={{ display: "flex", gap: 6, marginTop: 10, justifyContent: "center" }}>
             {STEPS.map((s, i) => (
-              <div
-                key={i}
-                onClick={() => i < step && setStep(i)}
-                title={s.title}
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  background: i < step ? "#92400e" : i === step ? "#f59e0b" : "#292524",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 12,
-                  cursor: i < step ? "pointer" : "default",
-                  transition: "background 0.2s",
-                  color: i === step ? "#1c1400" : "#fff",
-                  fontWeight: 700,
-                }}
-              >
+              <div key={i} onClick={() => i < step && setStep(i)} title={s.title} style={{ width: 28, height: 28, borderRadius: "50%", background: i < step ? "#92400e" : i === step ? "#f59e0b" : "#292524", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, cursor: i < step ? "pointer" : "default", transition: "background 0.2s", color: i === step ? "#1c1400" : "#fff", fontWeight: 700 }}>
                 {i < step ? "✓" : s.icon}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Card */}
         <div style={{ background: "#1a1a1a", border: "1px solid #292524", borderRadius: 14, padding: 24, marginBottom: 20 }}>
           <h2 style={{ color: "#f5f0e8", fontSize: 18, margin: "0 0 20px", fontWeight: 600 }}>
             {currentStep.icon} {currentStep.title}
@@ -597,42 +562,13 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navigation */}
         <div style={{ display: "flex", gap: 10 }}>
           {step > 0 && (
-            <button
-              onClick={() => setStep((s) => s - 1)}
-              style={{
-                flex: 1,
-                background: "transparent",
-                border: "1px solid #44403c",
-                borderRadius: 10,
-                color: "#a8a29e",
-                padding: "13px",
-                fontSize: 14,
-                cursor: "pointer",
-                fontFamily: "Georgia, serif",
-              }}
-            >
+            <button onClick={() => setStep((s) => s - 1)} style={{ flex: 1, background: "transparent", border: "1px solid #44403c", borderRadius: 10, color: "#a8a29e", padding: "13px", fontSize: 14, cursor: "pointer", fontFamily: "Georgia, serif" }}>
               ← Back
             </button>
           )}
-          <button
-            onClick={() => isLast ? handleFinish() : setStep((s) => s + 1)}
-            style={{
-              flex: 2,
-              background: "linear-gradient(135deg, #92400e, #b45309)",
-              border: "none",
-              borderRadius: 10,
-              color: "#fef3c7",
-              padding: "13px",
-              fontSize: 15,
-              fontWeight: 700,
-              cursor: "pointer",
-              fontFamily: "Georgia, serif",
-              letterSpacing: 0.5,
-            }}
-          >
+          <button onClick={() => isLast ? handleFinish() : setStep((s) => s + 1)} style={{ flex: 2, background: "linear-gradient(135deg, #92400e, #b45309)", border: "none", borderRadius: 10, color: "#fef3c7", padding: "13px", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "Georgia, serif", letterSpacing: 0.5 }}>
             {isLast ? "Generate Work Order ⚡" : "Continue →"}
           </button>
         </div>
